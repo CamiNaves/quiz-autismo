@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flashcards Autismo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    .card-flip { perspective: 1200px; }
+    .card-inner {
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+      position: relative;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+    .card-front, .card-back {
+      backface-visibility: hidden;
+      position: absolute;
+      inset: 0;
+      border-radius: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+    }
+    .card-back { transform: rotateY(180deg); }
+    .progress-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      transition: all 0.3s ease;
+    }
+    .btn-nav {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-nav:active { transform: scale(0.95); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: slideIn 0.5s ease forwards; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(60px) rotate(360deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px; height: 8px; border-radius: 2px;
+      animation: confettiFall 1.2s ease forwards;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background:#1a1a2e;">
+   <!-- Tela Inicial -->
+   <div id="screen-start" class="h-full flex flex-col items-center justify-center px-6 animate-in">
+    <div class="text-6xl mb-6">
+     🧩
+    </div>
+    <h1 id="main-title" class="text-3xl font-800 text-center mb-3" style="color:#e0e0ff;">Mitos e Verdades sobre Autismo</h1>
+    <p id="main-intro" class="text-lg text-center mb-8 max-w-md" style="color:#a0a0cc;">Toque no cartão para revelar a resposta. Aprenda de forma divertida!</p><button onclick="startGame()" class="btn-nav px-10 py-4 rounded-2xl text-xl font-700 shadow-lg" style="background:#6c63ff; color:#fff;"> <span class="flex items-center gap-3"><i data-lucide="play" style="width:24px;height:24px;"></i> Começar</span> </button>
+    <p class="mt-6 text-sm" style="color:#7070a0;">10 cartões para explorar</p>
+   </div><!-- Tela do Jogo -->
+   <div id="screen-game" class="h-full flex-col items-center justify-between px-4 py-6" style="display:none;">
+    <!-- Progresso -->
+    <div class="w-full max-w-md mx-auto mb-4">
+     <div class="flex items-center justify-between mb-2">
+      <span id="card-counter" class="font-700 text-lg" style="color:#a0a0cc;">1 / 10</span> <span id="score-display" class="font-700 text-lg" style="color:#6c63ff;">⭐ 0</span>
+     </div>
+     <div id="progress-dots" class="flex gap-2 justify-center flex-wrap"></div>
+    </div><!-- Cartão -->
+    <div class="flex-1 flex items-center justify-center w-full">
+     <div class="card-flip w-full max-w-lg" style="height:340px;">
+      <div id="card-inner" class="card-inner w-full h-full cursor-pointer" onclick="flipCard()">
+       <div class="card-front shadow-2xl" style="background:linear-gradient(135deg,#2d2b55,#3b3875);">
+        <div id="card-badge" class="px-4 py-1 rounded-full text-sm font-700 mb-4" style="background:#6c63ff33;color:#9d97ff;">
+         MITO OU VERDADE?
+        </div>
+        <p id="card-question" class="text-xl font-700 leading-relaxed" style="color:#e0e0ff;"></p>
+        <p class="mt-6 text-sm" style="color:#7070a0;">👆 Toque para revelar</p>
+       </div>
+       <div class="card-back shadow-2xl" id="card-back-el" style="background:linear-gradient(135deg,#1b4332,#2d6a4f);">
+        <div id="answer-badge" class="px-5 py-2 rounded-full text-lg font-800 mb-4"></div>
+        <p id="card-answer" class="text-lg font-600 leading-relaxed" style="color:#e0ffef;"></p>
+       </div>
+      </div>
+     </div>
+    </div><!-- Botão de feedback -->
+    <div id="feedback-area" class="flex gap-4 justify-center mt-4" style="display:none;">
+     <button onclick="markCard(false)" class="btn-nav px-6 py-3 rounded-xl text-lg font-700" style="background:#c0392b;color:#fff;"> <span class="flex items-center gap-2"><i data-lucide="x" style="width:20px;height:20px;"></i> Não sabia</span> </button> <button onclick="markCard(true)" class="btn-nav px-6 py-3 rounded-xl text-lg font-700" style="background:#27ae60;color:#fff;"> <span class="flex items-center gap-2"><i data-lucide="check" style="width:20px;height:20px;"></i> Eu sabia!</span> </button>
+    </div><!-- Navegação -->
+    <div class="flex gap-4 justify-center mt-4">
+     <button onclick="prevCard()" id="btn-prev" class="btn-nav px-6 py-3 rounded-xl font-700" style="background:#2d2b55;color:#a0a0cc;"> <span class="flex items-center gap-2"><i data-lucide="arrow-left" style="width:20px;height:20px;"></i> Anterior</span> </button> <button onclick="nextCard()" id="btn-next" class="btn-nav px-6 py-3 rounded-xl font-700" style="background:#6c63ff;color:#fff;"> <span class="flex items-center gap-2">Próximo <i data-lucide="arrow-right" style="width:20px;height:20px;"></i></span> </button>
+    </div>
+   </div><!-- Tela Final -->
+   <div id="screen-end" class="h-full flex-col items-center justify-center px-6" style="display:none;">
+    <div id="confetti-container" style="position:relative;width:200px;height:60px;margin:0 auto;"></div>
+    <div class="text-6xl mb-4">
+     🎉
+    </div>
+    <h2 class="text-3xl font-800 mb-2" style="color:#e0e0ff;">Parabéns!</h2>
+    <p class="text-xl mb-2" style="color:#a0a0cc;">Você completou o maço!</p>
+    <p id="final-score" class="text-2xl font-800 mb-8" style="color:#6c63ff;"></p>
+    <div class="flex gap-4 flex-wrap justify-center">
+     <button onclick="startGame()" class="btn-nav px-8 py-4 rounded-2xl text-lg font-700" style="background:#6c63ff;color:#fff;"> <span class="flex items-center gap-2"><i data-lucide="rotate-ccw" style="width:20px;height:20px;"></i> Jogar Novamente</span> </button> <button onclick="showStart()" class="btn-nav px-8 py-4 rounded-2xl text-lg font-700" style="background:#2d2b55;color:#a0a0cc;"> <span class="flex items-center gap-2"><i data-lucide="home" style="width:20px;height:20px;"></i> Início</span> </button>
+    </div>
+   </div>
+  </div>
+  <script>
+const flashcards = [
+  { q: "\"Autismo é uma doença que precisa de cura.\"", isMyth: true, a: "MITO. Autismo é uma condição neurológica, não uma doença. Pessoas autistas têm um jeito diferente de perceber o mundo — e isso não precisa ser curado." },
+  { q: "\"Pessoas autistas podem ter empatia e sentimentos profundos.\"", isMyth: false, a: "VERDADE. Autistas sentem emoções intensamente. A diferença pode estar na forma como expressam, não na capacidade de sentir." },
+  { q: "\"Autismo só aparece em crianças.\"", isMyth: true, a: "MITO. Muitos adultos e idosos descobrem o diagnóstico tardiamente. O autismo acompanha a pessoa por toda a vida." },
+  { q: "\"Vacinas causam autismo.\"", isMyth: true, a: "MITO. Estudos científicos extensos comprovaram que não há nenhuma relação entre vacinas e autismo." },
+  { q: "\"Cada pessoa autista é diferente da outra.\"", isMyth: false, a: "VERDADE. O espectro autista é amplo. Cada pessoa tem características, habilidades e desafios únicos." },
+  { q: "\"Pessoas autistas não conseguem trabalhar ou estudar.\"", isMyth: true, a: "MITO. Com apoio adequado, pessoas autistas podem ter carreiras de sucesso e vida acadêmica plena." },
+  { q: "\"Autismo pode ser identificado em qualquer idade.\"", isMyth: false, a: "VERDADE. Embora seja mais comum o diagnóstico na infância, adultos e idosos também podem ser diagnosticados." },
+  { q: "\"Rotinas são muito importantes para muitas pessoas autistas.\"", isMyth: false, a: "VERDADE. Rotinas trazem previsibilidade e segurança, ajudando a reduzir ansiedade." },
+  { q: "\"Autismo é causado por má criação dos pais.\"", isMyth: true, a: "MITO. Autismo tem bases genéticas e neurológicas. Não tem relação com educação ou estilo parental." },
+  { q: "\"Pessoas autistas podem ter relacionamentos amorosos e famílias.\"", isMyth: false, a: "VERDADE. Muitas pessoas autistas têm relacionamentos, casam e formam famílias felizes." },
+  { q: "Você completou todos os cartões!", isMyth: null, a: "🌟 Parabéns! Você demonstrou curiosidade e respeito ao aprender mais sobre o espectro autista. Esse conhecimento faz a diferença!" }
+];
+
+let current = 0, score = 0, flipped = false, answered = [];
+
+const defaultConfig = {
+  deck_title: "Mitos e Verdades sobre Autismo",
+  intro_text: "Toque no cartão para revelar a resposta. Aprenda de forma divertida!",
+  background_color: "#1a1a2e",
+  surface_color: "#2d2b55",
+  text_color: "#e0e0ff",
+  accent_color: "#6c63ff",
+  secondary_color: "#a0a0cc",
+  font_family: "Nunito",
+  font_size: 18
+};
+
+function applyConfig(c) {
+  const bg = c.background_color || defaultConfig.background_color;
+  const sf = c.surface_color || defaultConfig.surface_color;
+  const tx = c.text_color || defaultConfig.text_color;
+  const ac = c.accent_color || defaultConfig.accent_color;
+  const sc = c.secondary_color || defaultConfig.secondary_color;
+  const ff = (c.font_family || defaultConfig.font_family) + ', sans-serif';
+  const fs = c.font_size || defaultConfig.font_size;
+
+  document.getElementById('app').style.background = bg;
+  document.getElementById('app').style.fontFamily = ff;
+
+  const t = document.getElementById('main-title');
+  t.textContent = c.deck_title || defaultConfig.deck_title;
+  t.style.color = tx;
+  t.style.fontSize = (fs * 1.7) + 'px';
+
+  const intro = document.getElementById('main-intro');
+  intro.textContent = c.intro_text || defaultConfig.intro_text;
+  intro.style.color = sc;
+  intro.style.fontSize = fs + 'px';
+
+  document.getElementById('card-counter').style.color = sc;
+  document.getElementById('score-display').style.color = ac;
+  document.getElementById('card-question').style.color = tx;
+  document.getElementById('card-question').style.fontSize = (fs * 1.15) + 'px';
+  document.getElementById('card-answer').style.fontSize = fs + 'px';
+
+  document.querySelectorAll('.card-front').forEach(el => el.style.background = `linear-gradient(135deg,${sf},${sf}dd)`);
+  document.getElementById('btn-prev').style.background = sf;
+  document.getElementById('btn-prev').style.color = sc;
+  document.getElementById('btn-next').style.background = ac;
+}
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => applyConfig(config),
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+      { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+      { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+      { get: () => config.accent_color || defaultConfig.accent_color, set: v => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }},
+      { get: () => config.secondary_color || defaultConfig.secondary_color, set: v => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }}
+    ],
+    borderables: [],
+    fontEditable: {
+      get: () => config.font_family || defaultConfig.font_family,
+      set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+    },
+    fontSizeable: {
+      get: () => config.font_size || defaultConfig.font_size,
+      set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+    }
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ["deck_title", config.deck_title || defaultConfig.deck_title],
+    ["intro_text", config.intro_text || defaultConfig.intro_text]
+  ])
+});
+
+function showScreen(id) {
+  ['screen-start','screen-game','screen-end'].forEach(s => {
+    const el = document.getElementById(s);
+    el.style.display = s === id ? 'flex' : 'none';
+  });
+}
+
+function showStart() { showScreen('screen-start'); }
+
+function startGame() {
+  current = 0; score = 0; flipped = false;
+  answered = new Array(flashcards.length).fill(null);
+  showScreen('screen-game');
+  buildDots();
+  renderCard();
+}
+
+function buildDots() {
+  const c = document.getElementById('progress-dots');
+  c.innerHTML = '';
+  flashcards.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'progress-dot';
+    d.style.background = '#2d2b55';
+    d.id = 'dot-' + i;
+    c.appendChild(d);
+  });
+}
+
+function renderCard() {
+  const card = flashcards[current];
+  document.getElementById('card-question').textContent = card.q;
+  document.getElementById('card-counter').textContent = (current + 1) + ' / ' + flashcards.length;
+  document.getElementById('score-display').textContent = '⭐ ' + score;
+
+  const ab = document.getElementById('answer-badge');
+  const isFinal = card.isMyth === null;
+
+  if (isFinal) {
+    ab.textContent = '🎊 FINAL';
+    ab.style.background = 'linear-gradient(135deg,#f1c40f,#f39c12)';
+    ab.style.color = '#000';
+    document.getElementById('card-back-el').style.background = 'linear-gradient(135deg,#f1c40f,#e67e22)';
+  } else if (card.isMyth) {
+    ab.textContent = '❌ MITO';
+    ab.style.background = '#c0392b';
+    ab.style.color = '#fff';
+    document.getElementById('card-back-el').style.background = 'linear-gradient(135deg,#4a1a1a,#6b2020)';
+  } else {
+    ab.textContent = '✅ VERDADE';
+    ab.style.background = '#27ae60';
+    ab.style.color = '#fff';
+    document.getElementById('card-back-el').style.background = 'linear-gradient(135deg,#1b4332,#2d6a4f)';
+  }
+  document.getElementById('card-answer').textContent = card.a;
+
+  // Reset flip
+  flipped = false;
+  document.getElementById('card-inner').classList.remove('flipped');
+  document.getElementById('feedback-area').style.display = isFinal ? 'none' : 'none';
+
+  // Update dots
+  flashcards.forEach((_, i) => {
+    const dot = document.getElementById('dot-' + i);
+    if (i === current) { dot.style.background = '#6c63ff'; dot.style.transform = 'scale(1.3)'; }
+    else if (answered[i] === true) { dot.style.background = '#27ae60'; dot.style.transform = 'scale(1)'; }
+    else if (answered[i] === false) { dot.style.background = '#c0392b'; dot.style.transform = 'scale(1)'; }
+    else { dot.style.background = '#2d2b55'; dot.style.transform = 'scale(1)'; }
+  });
+
+  // Show/hide feedback if already answered
+  if (answered[current] !== null) {
+    document.getElementById('feedback-area').style.display = 'none';
+  }
+
+  lucide.createIcons();
+}
+
+function flipCard() {
+  if (flipped) return;
+  flipped = true;
+  document.getElementById('card-inner').classList.add('flipped');
+  const card = flashcards[current];
+  const isFinal = card.isMyth === null;
+  
+  if (!isFinal && answered[current] === null) {
+    document.getElementById('feedback-area').style.display = 'flex';
+  } else if (isFinal) {
+    document.getElementById('feedback-area').style.display = 'none';
+  }
+  lucide.createIcons();
+}
+
+function markCard(knew) {
+  answered[current] = knew;
+  if (knew) score++;
+  document.getElementById('score-display').textContent = '⭐ ' + score;
+  document.getElementById('feedback-area').style.display = 'none';
+  renderCard();
+
+  // Auto-advance after short delay
+  if (current < flashcards.length - 1) {
+    setTimeout(() => nextCard(), 800);
+  } else if (answered.every(a => a !== null)) {
+    setTimeout(() => endGame(), 800);
+  }
+}
+
+function nextCard() {
+  const card = flashcards[current];
+  const isFinal = card.isMyth === null;
+  
+  if (isFinal) {
+    // Mark final card as viewed
+    if (answered[current] === null) {
+      answered[current] = true;
+    }
+    endGame();
+  } else if (current < flashcards.length - 1) { 
+    current++; 
+    renderCard(); 
+  } else if (answered.every(a => a !== null)) { 
+    endGame(); 
+  }
+}
+
+function prevCard() {
+  if (current > 0) { current--; renderCard(); }
+}
+
+function endGame() {
+  showScreen('screen-end');
+  document.getElementById('final-score').textContent = `Você acertou ${score} de ${flashcards.length}!`;
+  spawnConfetti();
+  lucide.createIcons();
+}
+
+function spawnConfetti() {
+  const container = document.getElementById('confetti-container');
+  container.innerHTML = '';
+  const colors = ['#6c63ff','#27ae60','#f1c40f','#e74c3c','#3498db'];
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random() * 200 + 'px';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animationDelay = Math.random() * 0.5 + 's';
+    container.appendChild(p);
+  }
+}
+
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e50d8d722d71d1f',t:'MTc3NDk3NTc2My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
